@@ -38,7 +38,7 @@ bash .devcontainer/start-cluster.sh
 It must print `Spark workers running: 2 (expected 2)`. It is safe to re-run; it starts only what is missing.
 
 ### 4. Open the notebook and pick the kernel
-1. Open `dynamic_partition_pruning.ipynb`.
+1. Open `practice/01_sort_merge_join.ipynb` (or the next notebook in `LEARNING_PATH.md`).
 2. Click the kernel picker (top right), then **Python Environments...**, then **Python 3.11**.
    If it shows **Install/Enable suggested extensions**, click that first.
 
@@ -56,7 +56,7 @@ Go to the **Ports** tab and click the globe icon on each row:
 
 | Port | What you should see |
 |---|---|
-| 8080 | Master: **Alive Workers: 2**; `dynamic_partition_pruning` under Running Applications with 2 cores |
+| 8080 | Master: **Alive Workers: 2**; the notebook's app (e.g. `01_sort_merge_join`) under Running Applications with 2 cores |
 | 4040 | Driver/app UI: **Executors** tab lists `driver`, `0`, `1`. **SQL** tab shows query plans |
 | 8081 | Worker 1, with one executor running |
 | 8082 | Worker 2, with one executor running |
@@ -87,14 +87,13 @@ The data stays on disk, so you don't need step 2 again.
 
 | Path | Purpose |
 |---|---|
+| `LEARNING_PATH.md` | The practice roadmap (join strategies, AQE, skew, file layout, memory, capstone) with progress checkboxes |
+| `practice/` | Task notebooks: tasks and interview questions only, no solutions |
+| `.claude/plans/` | The planning notes this path was built from |
 | `.devcontainer/devcontainer.json` | Codespaces environment: Python 3.11, Java 17, PySpark, forwarded ports 8080/8081/8082/4040 |
 | `.devcontainer/start-cluster.sh` | Starts the master and 2 workers (1 core, 1g each); logs in `/tmp/spark-logs/` |
 | `requirements.txt` | PySpark 3.5.0 and the data generator's dependencies |
-| `dynamic_partition_pruning.ipynb` | DPP demo: fact table partitioned by `listen_date` joined to a filtered date dimension |
 | `generate_songs_data.py` | Generates `data/songs.csv` (~100 MB) and `data/song_listened/` (~2.4 GB parquet, 731 `listen_date=` partitions) |
-| `generate_1_mn_rows.py` | Generates a synthetic ~1M-row orders CSV |
-| `cache_vs_persist.ipynb` | `.cache()` vs `.persist()` storage levels |
-| `Ankit_Bansal_pyspark_course_practice/`, `DE_with_Dhairy/` | Dated lecture notebooks: joins, partitioning, Spark SQL |
 
 ## Datasets
 
