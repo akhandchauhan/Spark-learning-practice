@@ -1,0 +1,25 @@
+# Spark Learning Practice
+
+Interview-prep practice for the "Ultimate Guide To Apache Spark Performance Tuning" playlist. Work is done in GitHub Codespaces on a standalone cluster (1 driver + 2 executors, 1 core and 1g each). Local machine is only for editing and pushing.
+
+## Layout
+- `practice/NN_topic.ipynb`: one task notebook per topic, in the order of `LEARNING_PATH.md`
+- `LEARNING_PATH.md`: roadmap with progress checkboxes. Tick a box only when the user says the notebook is done.
+- `.claude/plans/`: saved plans
+- `generate_songs_data.py`: creates `data/songs.csv` and `data/song_listened/` (gitignored, 731 `listen_date=` partitions)
+- `.devcontainer/`: Codespaces setup and `start-cluster.sh`. Don't change the cluster config without being asked.
+
+## Practice notebook rules
+- Notebooks hold only: a title, one setup cell, and tasks. No intro, no "theory is done", no rules section, no self-check, no sign-off, no explanations of why a setting is set. Instructions to Claude go in this file, never in a notebook.
+- Each task is exactly: a heading with difficulty, a one-line goal, short bullet steps only if needed, a `Verify` checklist, one `Interview` question, then ONE blank code cell.
+- 4 tasks per notebook, easy to hard. Each later notebook re-uses a task from earlier ones so concepts combine.
+- No solutions, no code in task cells, no outputs saved. Hints only as the name of the knob or UI tab to look at.
+- Keep wording short. If a sentence can be cut, cut it.
+- Default data: `songs` (1.43M rows) and a one-month slice of `song_listened` (`listen_date` 2025-12-01 to 2025-12-31, ~2.2M rows). Executors have 1g, so avoid the full table unless a task needs it.
+- Setup cell uses the standalone master `spark://localhost:7077`, `spark.cores.max=2`, and prints the executor count (3 expected).
+- Spark UI ports: 4040 app, 8080 master, 8081/8082 workers.
+
+## Workflow
+- Build the next notebook only when the user asks. Match the playlist order if the user shares it (YouTube pages can't be fetched).
+- Git identity for this repo: `akhandchauhan` / `coderasdhero@gmail.com`. Branch `main`. Commit and push when the user asks; the user then runs `git pull` in the Codespace.
+- Can't run Spark locally. Validate notebooks as JSON with no outputs; the user runs them in the Codespace.

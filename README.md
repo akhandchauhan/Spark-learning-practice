@@ -87,6 +87,7 @@ The data stays on disk, so you don't need step 2 again.
 
 | Path | Purpose |
 |---|---|
+| `CLAUDE.md` | Project rules for Claude: notebook format, data, workflow |
 | `LEARNING_PATH.md` | The practice roadmap (join strategies, AQE, skew, file layout, memory, capstone) with progress checkboxes |
 | `practice/` | Task notebooks: tasks and interview questions only, no solutions |
 | `.claude/plans/` | The planning notes this path was built from |
