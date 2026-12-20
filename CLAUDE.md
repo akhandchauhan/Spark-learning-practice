@@ -18,6 +18,7 @@ Interview-prep practice for the "Ultimate Guide To Apache Spark Performance Tuni
 - Default data: `songs` (1.43M rows) and a one-month slice of `song_listened` (`listen_date` 2025-12-01 to 2025-12-31, ~2.2M rows). Executors have 1g, so avoid the full table unless a task needs it.
 - Notebooks live in `practice/` and the kernel's cwd is `practice/`, so every data and warehouse path in the setup cell must be built from `ROOT = os.path.abspath("..")`, never relative to cwd.
 - Setup cell uses the standalone master `spark://localhost:7077`, `spark.cores.max=2`, and prints the executor count (3 expected).
+- The cluster has 2 cores and each notebook's app asks for both (`spark.cores.max=2`). Stop the previous notebook's session (restart or close its kernel) before running another, or the new app waits for cores.
 - Spark UI ports: 4040 app, 8080 master, 8081/8082 workers.
 
 ## Workflow
