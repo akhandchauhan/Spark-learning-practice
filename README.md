@@ -52,16 +52,15 @@ It must print `Spark workers running: 2 (expected 2)`. It is safe to re-run; it 
    It must print `3` (1 driver + 2 executors). If it prints `1` or `2`, wait and run it again.
 
 ### 6. Open the UIs
-Go to the **Ports** tab and click the globe icon on each row:
+Forward and open only port **8080** (Ports tab, globe icon). Everything else is reached from there:
 
-| Port | What you should see |
+| Where | What you should see |
 |---|---|
-| 8080 | Master: **Alive Workers: 2**; the notebook's app (e.g. `01_sort_merge_join`) under Running Applications with 2 cores |
-| 4040 | Driver/app UI: **Executors** tab lists `driver`, `0`, `1`. **SQL** tab shows query plans |
-| 8081 | Worker 1, with one executor running |
-| 8082 | Worker 2, with one executor running |
+| 8080 | Master: **Alive Workers: 2** and your notebook's app under Running Applications with 2 cores |
+| 8080 -> click the app name | The app UI (Jobs, Stages, Executors, **SQL / DataFrame**) served through the master |
+| 8080 -> click a worker id | Worker UI with its executor |
 
-4040 only works while the notebook's Spark session is alive.
+Don't use the `...internal.cloudapp.net:4040` link printed by the notebook, and don't bother forwarding 4040. The app UI only exists while the notebook's Spark session is alive.
 
 ### 7. Run the rest of the notebook
 Run the remaining cells top to bottom.
@@ -80,7 +79,8 @@ The data stays on disk, so you don't need step 2 again.
 | Step 3 prints fewer than 2 workers | Run `tail -20 /tmp/spark-logs/worker1.log /tmp/spark-logs/worker2.log` and check for errors |
 | `PATH_NOT_FOUND ... data/...` in the notebook | Data is missing. Do step 2 |
 | `LiveListenerBus is stopped` or a dead session | Click **Restart** in the notebook, then do step 5 |
-| No 4040 row in the Ports tab | Run step 5 first. If it still isn't there, use **Forward a Port** and enter `4040` |
+| App UI link doesn't open | Open it from 8080 -> Running Applications -> app name. If the app isn't listed, the session is dead: run step 5 |
+| Master UI shows no `/proxy/` links after a `git pull` | One-time reset: `pkill -f deploy.master.Master; pkill -f deploy.worker.Worker; bash .devcontainer/start-cluster.sh`, then redo step 5 |
 | Everything is slow | All four processes share one VM. Use a 4-core Codespace machine type |
 
 ## What's in here

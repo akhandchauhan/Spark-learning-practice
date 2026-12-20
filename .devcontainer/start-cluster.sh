@@ -2,6 +2,10 @@
 # Standalone cluster inside this container: 1 master + 2 workers. The driver is the notebook kernel.
 # Starts only what is missing, so it is safe to re-run. setsid detaches each process from the Codespaces startup shell.
 export SPARK_HOME=$(python -c "import pyspark, os; print(os.path.dirname(pyspark.__file__))")
+# Reverse proxy: the master UI (port 8080) serves every app and worker UI under /proxy/<id>/,
+# so only port 8080 has to be forwarded. No need to forward 4040/4041.
+export SPARK_MASTER_OPTS="-Dspark.ui.reverseProxy=true"
+export SPARK_WORKER_OPTS="-Dspark.ui.reverseProxy=true"
 LOGS=/tmp/spark-logs
 mkdir -p "$LOGS"
 start() { local name=$1; shift; setsid nohup "$SPARK_HOME/bin/spark-class" "$@" > "$LOGS/$name.log" 2>&1 < /dev/null & }
@@ -18,3 +22,4 @@ done
 
 sleep 5
 echo "Spark workers running: $(pgrep -fc deploy.worker.Worker) (expected 2). Logs: $LOGS"
+echo "App UI: open port 8080 -> Running Applications -> click the app name."
