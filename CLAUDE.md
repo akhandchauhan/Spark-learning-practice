@@ -12,7 +12,9 @@ Interview-prep practice for the "Ultimate Guide To Apache Spark Performance Tuni
 ## Practice notebook rules
 - Notebooks hold only: a title, one setup cell, and tasks. No intro, no "theory is done", no rules section, no self-check, no sign-off, no explanations of why a setting is set. Instructions to Claude go in this file, never in a notebook.
 - Each task is exactly: a heading with difficulty, a one-line goal, short bullet steps only if needed, a `Verify` checklist, one `Interview` question, then ONE blank code cell.
-- 4 tasks per notebook, easy to hard. Each later notebook re-uses a task from earlier ones so concepts combine.
+- One topic per notebook, taken from its file in `NOTES/`. Stay on that topic.
+- 4 to 6 tasks, easy to hard. Each task builds on the previous one and teaches something new beyond the notes. The last task is a design problem that combines earlier concepts.
+- Before writing, check the Spark best practices online and test every `Verify` claim on the Codespace (`gh codespace ssh`).
 - No solutions, no code in task cells, no outputs saved. Hints only as the name of the knob or UI tab to look at.
 - Keep wording short. If a sentence can be cut, cut it.
 - Default data: `songs` (1.43M rows) and a one-month slice of `song_listened` (`listen_date` 2025-12-01 to 2025-12-31, ~2.2M rows). Executors have 1g, so avoid the full table unless a task needs it.
@@ -24,4 +26,4 @@ Interview-prep practice for the "Ultimate Guide To Apache Spark Performance Tuni
 ## Workflow
 - Build the next notebook only when the user asks. Match the playlist order if the user shares it (YouTube pages can't be fetched).
 - Git identity for this repo: `akhandchauhan` / `coderasdhero@gmail.com`. Branch `main`. Commit and push when the user asks; the user then runs `git pull` in the Codespace.
-- Can't run Spark locally. Validate notebooks as JSON with no outputs; the user runs them in the Codespace.
+- Can't run Spark locally. Test on the Codespace over SSH, and validate notebooks as JSON with no outputs.
