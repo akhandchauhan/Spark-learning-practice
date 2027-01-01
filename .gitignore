@@ -6,3 +6,4 @@ data/song_listened/
 spark-warehouse/
 metastore_db/
 derby.log
+data/
