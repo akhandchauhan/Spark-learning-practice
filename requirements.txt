@@ -1,7 +1,0 @@
-pyspark==3.5.0
-ipykernel
-pandas
-pyarrow
-numpy
-jupyter-server
-nbconvert
