@@ -52,7 +52,6 @@ switch ($Command) {
         foreach ($f in "start-cluster.sh", "start-jupyter.sh") {   # self-heal: ship the scripts, so no git pull is needed
             & $Gh codespace cp -e -c $Name (Join-Path $Here ".devcontainer\$f") "remote:$Remote/.devcontainer/$f" | Out-Null
         }
-        & $Gh codespace cp -e -c $Name (Join-Path $Here "sparkcheck.py") "remote:$Remote/sparkcheck.py" | Out-Null   # the grader the remote kernel imports
         $out = & $Gh codespace ssh -c $Name -- "cd $Remote && sed -i 's/\r$//' .devcontainer/*.sh && (pip show jupyter-server >/dev/null 2>&1 || pip install -q jupyter-server nbconvert) && bash .devcontainer/start-cluster.sh && bash .devcontainer/start-jupyter.sh && cat ~/.jupyter_token"
         $out | ForEach-Object { Write-Host "  $_" }
         $token = ($out | Select-Object -Last 1).Trim()
