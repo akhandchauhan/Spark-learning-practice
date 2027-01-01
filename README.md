@@ -9,6 +9,6 @@ One Spark question a day, in Google Colab, saved to GitHub.
 3. **Save** with **File > Save a copy in GitHub**: repo `akhandchauhan/Spark-learning-practice`, branch `main`, same path. The first time, Colab asks you to authorize GitHub.
 
 ## Days
-- `daily/day01_filter_groupby_max.ipynb`: filter, groupBy, max; jobs, Exchange, shuffle read/write
+- `daily/day01_filter_groupby_max.ipynb`: Q1 filter, groupBy, max (jobs, Exchange, shuffle read/write); Q2 join + groupBy (stages = Exchanges + 1, broadcast join)
 
 `NOTES/` holds personal notes per topic.
