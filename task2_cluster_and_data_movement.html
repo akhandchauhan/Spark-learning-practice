@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task 2: executors, cores, stages, tasks and data moved</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2230; --mute:#5b6577; --line:#dde1e8; --blue:#2b6cb0; --blue-bg:#e8f1fb; --amber:#b7791f; --amber-bg:#fdf3dc; --red:#c0392b; --red-bg:#fbe9e7; --green:#2f855a; --green-bg:#e6f4ea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:980px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:20px; margin:0 0 12px; }
+  p.sub { color:var(--mute); margin:0 0 24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin:0 0 20px; }
+  table { border-collapse:collapse; width:100%; font-size:14.5px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-weight:600; color:var(--mute); font-size:13px; text-transform:uppercase; letter-spacing:.03em; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  code { background:#eef0f4; padding:1px 5px; border-radius:4px; font-size:.92em; }
+  .note { border-left:4px solid var(--amber); background:var(--amber-bg); padding:10px 14px; border-radius:6px; margin:14px 0 0; font-size:15px; }
+  .warn { border-left-color:var(--red); background:var(--red-bg); }
+  .ok { border-left-color:var(--green); background:var(--green-bg); }
+  .tag { display:inline-block; font-size:12px; padding:1px 8px; border-radius:99px; font-weight:600; }
+  .t-obs { background:var(--green-bg); color:var(--green); }
+  .t-inf { background:var(--amber-bg); color:var(--amber); }
+  .t-est { background:var(--blue-bg); color:var(--blue); }
+  .cluster { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:8px 0 4px; }
+  .box { border:1px solid var(--line); border-radius:10px; padding:12px; background:#fafbfc; font-size:14px; }
+  .box b { display:block; margin-bottom:4px; font-size:15px; }
+  .box.exec { background:var(--blue-bg); border-color:#bcd6f1; }
+  .flow { display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; margin:10px 0; }
+  .stage { flex:1 1 200px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fafbfc; font-size:14px; }
+  .stage h3 { font-size:15px; margin:0 0 4px; }
+  .stage .tasks { margin-top:6px; font-weight:600; color:var(--blue); }
+  .arrow { align-self:center; color:var(--mute); font-size:20px; }
+  .bar { height:14px; background:var(--blue); border-radius:3px; min-width:2px; }
+  .barrow { display:grid; grid-template-columns:150px 1fr 90px; gap:10px; align-items:center; margin:6px 0; font-size:14px; }
+  ul { margin:8px 0 0; padding-left:22px; }
+  li { margin:4px 0; }
+  .small { font-size:13.5px; color:var(--mute); }
+  @media (max-width:720px) { .cluster { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Task 2: what actually ran on the cluster</h1>
+<p class="sub">The join of <code>listens</code> and <code>songs</code> on <code>song_id</code>, run with <code>spark.sql.shuffle.partitions = 2</code>, read from your Spark UI screenshots.
+<span class="tag t-obs">observed</span> = read directly from the UI &nbsp;
+<span class="tag t-inf">inferred</span> = worked out from what the UI shows &nbsp;
+<span class="tag t-est">estimate</span> = simple arithmetic, not measured</p>
+
+<section>
+  <h2>1. The cluster: how much can run at once</h2>
+  <div class="cluster">
+    <div class="box"><b>Driver</b>The notebook kernel. Plans the query, creates jobs, stages and tasks, collects the 10 result rows.</div>
+    <div class="box"><b>Master (8080)</b>Hands out the cores. Does not touch data.</div>
+    <div class="box exec"><b>Executor 0</b>1 core, 1 GB heap.<br>Runs 1 task at a time.</div>
+    <div class="box exec"><b>Executor 1</b>1 core, 1 GB heap.<br>Runs 1 task at a time.</div>
+  </div>
+  <table>
+    <tr><th>Fact</th><th>Value</th><th>Why it matters</th></tr>
+    <tr><td>Executors</td><td>2</td><td>Setup cell printed <code>3</code> (driver + 2 executors)</td></tr>
+    <tr><td>Cores total</td><td>2 (<code>spark.cores.max=2</code>)</td><td><b>2 task slots.</b> At most 2 tasks run at the same moment, however many tasks exist.</td></tr>
+    <tr><td>Memory per executor</td><td>1 GB heap; about 434 MiB usable for execution + storage <span class="tag t-est">estimate</span></td><td>(1024 MiB &minus; 300 MiB reserved) &times; 0.6. The Executors tab shows this as Storage Memory.</td></tr>
+    <tr><td>Memory one task can use</td><td>Nearly all of those ~434 MiB (1 task per executor)</td><td>A sort bigger than this has to spill to disk.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>2. Stages and tasks in this query</h2>
+  <p>A <b>stage</b> is a stretch of work that needs no shuffle. Every <code>Exchange</code> in the plan ends one stage and starts the next. A <b>task</b> is one stage's work on one partition, and each task occupies one core.</p>
+  <div class="flow">
+    <div class="stage"><h3>Stage 22 &middot; scan listens</h3>Read parquet, drop null keys, write shuffle files (Exchange).<div class="tasks">~41 tasks <span class="tag t-inf">inferred</span></div></div>
+    <div class="stage"><h3>Stage 23 &middot; scan songs</h3>Read <code>songs.csv</code>, write shuffle files.<div class="tasks">~2 tasks <span class="tag t-inf">inferred</span></div></div>
+    <span class="arrow">&rarr;</span>
+    <div class="stage"><h3>Stage 24 &middot; join</h3>Read both shuffles, Sort, SortMergeJoin, partial count per genre, write shuffle.<div class="tasks">2 tasks = shuffle.partitions <span class="tag t-obs">observed</span></div></div>
+    <span class="arrow">&rarr;</span>
+    <div class="stage"><h3>Stage 25 / 29 &middot; final count</h3>Read by genre, final HashAggregate, CollectLimit.<div class="tasks">2 tasks (one per job) <span class="tag t-obs">observed</span></div></div>
+  </div>
+  <ul>
+    <li><b>Why about 41 and 2 scan tasks:</b> the join task reads 41 shuffle blocks from the listens side and 2 from the songs side (<code>local blocks read: 41</code> and <code>2</code>). One block comes from each map task. Spark cuts the input into pieces of up to 128 MB (parquet) or about 47 MB (the small CSV on 2 cores). That is why these counts do not depend on <code>shuffle.partitions</code>.</li>
+    <li><b>Why two jobs (13 and 14):</b> <code>.show()</code> adds a limit, and Spark first runs only the first result partition. It did not hold enough rows, so a second job ran the other partition (stage 29). Jobs 13 and 14 are one <code>.show()</code>. <span class="tag t-inf">inferred</span></li>
+    <li><b>What <code>22.1</code>, <code>24.1</code> mean:</b> the number after the dot is the attempt. <code>.1</code> is a retry. See the warning in section 4.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>3. How much data moved (shuffle)</h2>
+  <table>
+    <tr><th>Exchange</th><th class="num">Partitions</th><th class="num">Shuffle bytes written</th><th class="num">Data size (uncompressed)</th><th class="num">Remote bytes read</th></tr>
+    <tr><td>listens, by <code>song_id</code></td><td class="num">2</td><td class="num">255.6 MiB</td><td class="num">652.1 MiB</td><td class="num">0 B</td></tr>
+    <tr><td>songs, by <code>song_id</code></td><td class="num">2</td><td class="num">6.2 MiB</td><td class="num">21.8 MiB</td><td class="num">0 B</td></tr>
+    <tr><td>partial counts, by <code>genre</code></td><td class="num">2</td><td class="num">325 B</td><td class="num">336 B</td><td class="num">0 B</td></tr>
+  </table>
+  <p class="small">All <span class="tag t-obs">observed</span>. Only the shuffle columns were taken from the screenshots. Remote bytes are 0 because the task read shuffle blocks held on its own executor.</p>
+
+  <h3 style="font-size:16px;margin:18px 0 6px">Where the time and memory went</h3>
+  <div class="barrow"><span>Shuffle write, listens</span><div class="bar" style="width:100%"></div><span>255.6 MiB</span></div>
+  <div class="barrow"><span>Shuffle write, songs</span><div class="bar" style="width:2.4%"></div><span>6.2 MiB</span></div>
+  <div class="barrow"><span>Sort peak memory, listens side</span><div class="bar" style="width:100%"></div><span>256 MiB</span></div>
+  <div class="barrow"><span>Sort spill, listens side</span><div class="bar" style="width:300%;max-width:100%;background:#c0392b"></div><span>768 MiB</span></div>
+  <p class="small">The spill bar is clipped to the width of the box; 768 MiB is 3&times; the sort's peak memory.</p>
+  <table>
+    <tr><th>Observation</th><th>What it means</th></tr>
+    <tr><td>Sort on the listens side spilled <b>768 MiB</b> with a peak of 256 MiB</td><td>With 2 partitions each join task holds hundreds of MB, more than one task can keep in memory (~434 MiB, shared with other buffers). Spark writes the overflow to disk and merges it back. This is the cost of too few partitions.</td></tr>
+    <tr><td>The songs side did not spill (peak 64 MiB)</td><td>The small side fits in memory even with 2 partitions.</td></tr>
+    <tr><td>The sort plus join stage took about 21 s in one task</td><td>That one task did nearly all the visible work in stage 24.1, so the job waits for it.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>4. Read this before trusting the numbers</h2>
+  <div class="note warn">
+    <b>This run was disturbed by a lost executor.</b> The stages show attempt <code>.1</code> (22.1, 23.1, 24.1), and your terminal printed <code>Lost executor 0 ... code 143</code> and <code>FetchFailed</code>. When that happens, Spark re-runs only the missing tasks. The scan boxes show 28,490,000 listens rows and 680,592 songs rows, fewer than the full tables (about 51.2M and 1.43M). That is the retry re-running part of the work, not Spark skipping rows.
+  </div>
+  <div class="note">
+    <b>Use <code>listens_dec</code>, not <code>listens</code>.</b> The query scanned all 731 partitions (2.2 GiB) on 1 GB executors. For clean Task 2 numbers, run the December slice (about 2.2M rows), restart the kernel first, and confirm both executors are alive in the Executors tab before each run.
+  </div>
+</section>
+
+<section>
+  <h2>5. What changes with 2, 8 and 200 partitions</h2>
+  <p>Per-task sizes below are simple division of the listens-side shuffle (255.6 MiB written in this run) <span class="tag t-est">estimate</span>. They show the trend. Your own runs in the notebook are the real numbers.</p>
+  <table>
+    <tr><th class="num">shuffle.partitions</th><th class="num">Join-stage tasks</th><th class="num">Rounds on 2 cores</th><th class="num">Avg shuffle read per task (listens)</th><th>What to expect</th></tr>
+    <tr><td class="num">2</td><td class="num">2</td><td class="num">1</td><td class="num">~128 MiB</td><td>Big tasks, sort spills, both cores busy but each task is heavy.</td></tr>
+    <tr><td class="num">8</td><td class="num">8</td><td class="num">4</td><td class="num">~32 MiB</td><td>Likely fits in memory, no spill. A sensible default for this data.</td></tr>
+    <tr><td class="num">200</td><td class="num">200</td><td class="num">100</td><td class="num">~1.3 MiB</td><td>Tiny tasks. Scheduling and file overhead dominates, slower overall.</td></tr>
+  </table>
+  <p class="small">"Rounds" = tasks &divide; 2 slots. Scan-stage task counts stay the same in all three runs. Only the join stage follows the setting.</p>
+</section>
+
+<section>
+  <h2>6. When Spark creates what, with respect to your code</h2>
+  <table>
+    <tr><th>Your code</th><th>What Spark creates</th></tr>
+    <tr><td><code>spark.read.parquet(...)</code>, <code>.join(...)</code>, <code>.groupBy().agg()</code>, <code>.filter()</code></td><td>Nothing runs. Spark only builds the plan. No job, no stage, no task.</td></tr>
+    <tr><td><code>.explain()</code></td><td>Prints the plan. Still no job.</td></tr>
+    <tr><td><code>.show()</code>, <code>.count()</code>, <code>.collect()</code>, <code>.write</code></td><td>An <b>action</b>. Spark creates a <b>job</b> (or more than one: <code>.show()</code> made two here).</td></tr>
+    <tr><td>Each <code>Exchange</code> in the plan (join shuffle, <code>groupBy</code> shuffle)</td><td>A <b>stage boundary</b>. A job with N shuffles has N+1 stages. This query had 3 shuffles and 4 stages.</td></tr>
+    <tr><td>Partitions of a stage's input</td><td>One <b>task</b> per partition. Scan stages: one per file split. Stages after a shuffle: <code>spark.sql.shuffle.partitions</code>.</td></tr>
+    <tr><td><code>spark.conf.set("spark.sql.shuffle.partitions", ...)</code></td><td>Changes the task count of the stages after the next shuffle. Scan stages don't change.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>7. Every box in the plan, in plain words</h2>
+  <p>Read the plan from the bottom up. Boxes inside a <b>WholeStageCodegen</b> frame are fused into one generated Java loop. Rows pass from one box to the next without being stored in between, which is faster.</p>
+  <table>
+    <tr><th>Box</th><th>What it does</th><th>Numbers to look at</th></tr>
+    <tr><td><b>Scan parquet</b></td><td>Reads the parquet files. Parquet stores data <b>by column</b> and only the needed columns (<code>listen_id</code>, <code>song_id</code>) are read. The 731 partition folders are all read because there is no date filter.</td><td>files read 731, size 2.2 GiB, scan time</td></tr>
+    <tr><td><b>ColumnarToRow</b></td><td>Parquet hands Spark data in <b>column batches</b> (here 1 batch holds up to 4,096 values per column). The rest of the engine (filter, join, sort) works <b>one row at a time</b>. This box converts batches into rows. It runs right after a columnar scan and before the first row-based operator. It is cheap, and you pay it once per scanned row. The CSV scan has no such box because CSV is already read row by row.</td><td>input batches (7,326), output rows</td></tr>
+    <tr><td><b>Filter</b></td><td><code>isnotnull(song_id)</code>. Spark adds it itself because an equi-join never matches a NULL key, so null rows are dropped before the shuffle.</td><td>output rows</td></tr>
+    <tr><td><b>Project</b></td><td>Keeps only the columns later steps need (<code>listen_id</code>, <code>song_id</code>). Less data goes into the shuffle.</td><td>none</td></tr>
+    <tr><td><b>Exchange</b> (hashpartitioning)</td><td>The shuffle. Each row gets <code>pmod(murmur3(song_id), partitions)</code>, is written to a local shuffle file for that partition, and is fetched later by the task that owns the partition. This is the stage boundary.</td><td>shuffle bytes written, records, partitions, local/remote bytes read, fetch wait time</td></tr>
+    <tr><td><b>Sort</b></td><td>Sorts the rows of each partition by <code>song_id</code>, so the merge can walk both sides in a single pass. If it does not fit in memory it spills sorted runs to disk.</td><td>sort time, peak memory, <b>spill size</b></td></tr>
+    <tr><td><b>SortMergeJoin</b></td><td>Walks the two sorted streams together and emits a row each time the keys are equal.</td><td>output rows (25.5M here), spill</td></tr>
+    <tr><td><b>HashAggregate</b> (partial)</td><td>Counts per <code>genre</code> inside each task, so only a few rows per task go into the next shuffle (here 10 rows) instead of millions.</td><td>time in aggregation build, peak memory, output rows</td></tr>
+    <tr><td><b>Exchange</b> (by genre)</td><td>Second shuffle: all partial counts for the same genre go to the same task.</td><td>records 10, 325 B</td></tr>
+    <tr><td><b>HashAggregate</b> (final)</td><td>Adds up the partial counts per genre.</td><td>output rows 10</td></tr>
+    <tr><td><b>CollectLimit</b></td><td>The <code>.show()</code> part. Takes the first rows and returns them to the driver.</td><td>none</td></tr>
+    <tr><td><b>WholeStageCodegen (n)</b></td><td>Not an operator. It marks which boxes were compiled into one function. Its duration is the total time of the boxes inside it. The first frame also contains the scan, which is why its duration is large.</td><td>duration (min, med, max)</td></tr>
+  </table>
+  <div class="note">
+    <b>How to read "(min, med, max (stageId: taskId))":</b> the UI shows the smallest, median and largest value across all tasks, plus which task had the largest. A max far above the median means one task did much more work than the others, which is what skew looks like. In this run, the median is 0 because only one task of two ran in the retry attempt.
+  </div>
+</section>
+
+</main>
+</body>
+</html>

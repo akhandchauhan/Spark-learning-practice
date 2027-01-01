@@ -1,7 +1,8 @@
-# Learning path
+# Problems
 
-- [ ] 01 Sort merge join: `practice/01_sort_merge_join.ipynb`
-- [ ] 02 Broadcast and shuffle hash joins, join hints: `practice/02_broadcast_hash_join.ipynb`
-- [ ] 03 Dynamic partition pruning: `practice/03_dynamic_partition_pruning.ipynb` (notes: `NOTES/dynamic_partition_pruning.md`)
-- [ ] 04 Cache, persist and storage levels: `practice/04_cache_persist.ipynb` (notes: `NOTES/cache_persist_storage_levels.md`)
-- [ ] Next topics: one notebook per new file in `NOTES/`
+One problem per notebook. Solve `# m1`, run `# check`, get ACCEPTED, add one line to `knowledge_base_spark.md`, commit.
+
+## Bucketing (notes: `NOTES/bucketing.md`)
+- [ ] 101 Daily join without a shuffle (EASY, Fix): `problems/BUCKETING/EASY/101_daily_join_no_shuffle.ipynb`
+- [ ] 102 Predict the shuffles (EASY, Predict): `problems/BUCKETING/EASY/102_predict_the_shuffles.ipynb`
+- [ ] 103 The shuffle came back (MEDIUM, Fix): `problems/BUCKETING/MEDIUM/103_the_shuffle_came_back.ipynb`

@@ -3,3 +3,5 @@ ipykernel
 pandas
 pyarrow
 numpy
+jupyter-server
+nbconvert
